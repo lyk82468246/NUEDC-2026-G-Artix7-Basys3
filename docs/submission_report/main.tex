@@ -169,7 +169,7 @@ DSP48E1 & 90 & 90 & 100.00\%\\\midrule
 WNS & \multicolumn{2}{r}{+0.280 ns} & TNS=0\\
 WHS & \multicolumn{2}{r}{+0.011 ns} & THS=0\\\bottomrule
 \end{tabular}\TableEnd\end{minipage}\hfill
-\begin{minipage}[t]{0.43\linewidth}\vspace{0pt}FFT、CORDIC和时域运算使用较多DSP资源，多份帧缓存使BRAM使用率达到97\%。通过定点计算与统一测量控制，在XC7A35T上集成了各处理功能。\end{minipage}\par\medskip
+\begin{minipage}[t]{0.43\linewidth}\vspace{0pt}FFT、CORDIC和时域运算使用较多DSP资源，多份帧缓存使BRAM使用率达到97\%。通过定点计算与统一测量控制，在XC7A35T上集成了各处理功能。\\[4pt]\centering\includegraphics[width=.98\linewidth,height=3.0cm,keepaspectratio]{figures/system_test_setup.png}\captionof{figure}{实物测试环境}\end{minipage}\par\medskip
 
 \subsection{单音测频与幅值标定}
 在200\,mVpp信号源设定值下，以11、12、42、100\,kHz正弦信号测试频率识别，得到主频点号22、24、84、200。表\ref{tab:single}中的频率由实际识别的频点号与采样率换算，不把显示舍入后的零误差理解为无限精度。
@@ -234,11 +234,11 @@ B弱基波 & 5.05 / 25.11 / 20.10 & +0.769 & +0.114 & 0.110\\\bottomrule
 本项目采用模块化协作方式。成员姓名应按课程提交版本补充，表中分工按实际完成内容记录。
 \begin{table}[H]\centering
 \caption{项目成员分工}\label{tab:division}
-\begingroup\fontsize{7.4pt}{9pt}\selectfont\setlength{\tabcolsep}{2pt}\begin{tabularx}{.98\linewidth}{l X X}
+\begingroup\fontsize{9.2pt}{11.5pt}\selectfont\setlength{\tabcolsep}{3pt}\begin{tabularx}{.98\linewidth}{l X X}
 \toprule 成员 & 主要负责内容 & 交付与协作内容\\\midrule
-A & FPGA顶层、时钟、AD9226采集、FIR、8192点FFT、Vpp/RMS、谱峰识别、标定、状态机、ILA、XDC及Vivado实现。 & RTL、仿真、bit/LTX/MCS和时序报告\\
-B & TJC页面、控件坐标、UART协议、波形/频谱绘制、1T/3T切换、数据显示、刷新稳定性和实屏联调。 & HMI工程、UART验证、屏幕照片和显示排查\\
-C & SGM8302模拟调理、±5 V供电、AD9226接线、BNC/SMA信号链、信号源/示波器操作、负载核对和数据采集。 & 模拟电路、接线检查、测试波形、幅值标定和实验记录\\
+A & FPGA顶层、时钟、AD9226采集、FIR、8192点FFT、Vpp/RMS、谱峰识别、标定、状态机、ILA和Vivado实现。 & RTL、仿真、XDC、bit/LTX/MCS和时序报告\\
+B & TJC页面、UART协议、波形/频谱绘制、1T/3T切换、数据显示、刷新稳定性和实屏联调。 & HMI工程、UART验证、屏幕照片和显示排查\\
+C & SGM8302调理、±5 V供电、AD9226接线、BNC/SMA信号链、信号源/示波器操作和数据采集。 & 模拟电路、接线检查、测试波形、幅值标定和实验记录\\
 \bottomrule
 \end{tabularx}\endgroup
 \end{table}
