@@ -1,0 +1,205 @@
+% !TeX program = xelatex
+\documentclass[tikz,border=5pt]{standalone}
+\usepackage{fontspec,amsmath,amssymb}
+\usepackage[UTF8]{ctex}
+\IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}}{\setCJKmainfont{SimSun}}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\usetikzlibrary{arrows.meta,calc}
+
+\definecolor{ink}{HTML}{162638}
+\definecolor{muted}{HTML}{4A5F72}
+\definecolor{axisgray}{HTML}{7A8C9E}
+\definecolor{gridcol}{HTML}{CBD5DF}
+\definecolor{idlefill}{HTML}{EEF2F6}
+\definecolor{idleline}{HTML}{8FA2B4}
+\definecolor{armfill}{HTML}{D9F0EE}
+\definecolor{armline}{HTML}{1F7A73}
+\definecolor{capfill}{HTML}{DCEAF6}
+\definecolor{capline}{HTML}{1D536B}
+\definecolor{timefill}{HTML}{E1ECFB}
+\definecolor{timeline}{HTML}{2A5EA8}
+\definecolor{fftfill}{HTML}{E8E4F8}
+\definecolor{fftline}{HTML}{5C47A3}
+\definecolor{uartfill}{HTML}{FDECD8}
+\definecolor{uartline}{HTML}{B96818}
+\definecolor{holdfill}{HTML}{FDE4E4}
+\definecolor{holdline}{HTML}{B03A3A}
+\definecolor{sigcol}{HTML}{1D536B}
+\definecolor{pulsecol}{HTML}{B96818}
+
+\tikzset{
+  lbl/.style={font=\bfseries\fontsize{9.0pt}{10.8pt}\selectfont, text=ink, anchor=east},
+  sublbl/.style={font=\fontsize{7.6pt}{9pt}\selectfont, text=muted, anchor=east},
+  blk/.style={font=\fontsize{8.1pt}{9.6pt}\selectfont, text=ink, align=center},
+  sblk/.style={font=\fontsize{7.5pt}{9.0pt}\selectfont, text=ink, align=center},
+  xsblk/.style={font=\fontsize{6.9pt}{9.6pt}\selectfont, text=ink, align=center},
+  evlbl/.style={font=\bfseries\fontsize{8.0pt}{9.5pt}\selectfont, text=ink, align=center},
+  note/.style={font=\fontsize{7.8pt}{9.5pt}\selectfont, text=muted, anchor=west},
+  mdash/.style={draw=axisgray, dashed, line width=0.65pt},
+  sig/.style={draw=sigcol, line width=1.15pt, line cap=round, line join=round},
+}
+
+\linespread{1.0}
+\begin{document}
+\begin{tikzpicture}[x=1cm, y=1cm]
+
+% X milestones (total canvas ~19.0 cm wide)
+\def\xL{3.25}       % start
+\def\xA{4.45}       % IDLE -> ARMED (capture_enable=1)
+\def\xTa{6.00}      % t1: frame_start (zero crossing)
+\def\xTb{8.05}      % t2: frame_done (8192 samples written)
+\def\xTimeEnd{9.75} % Time_Domain_Calc finishes first
+\def\xFftEnd{11.55} % FFT + CORDIC -> BRAM_FreqDomain
+\def\xTc{12.65}     % t3: measurement_valid (time+peak latched, RUN -> DRAIN)
+\def\xCalEnd{14.10} % WAVE_START + CAL_START + optional SPEC_START
+\def\xTd{18.00}     % t4: packet_finished (frame_release=1 & tx_idle)
+\def\xR{20.10}      % end
+
+% Y row centers (7 clean lanes)
+\def\yR{5.55}    % 1 Run_Controller
+\def\yA{4.52}    % 2 AFE_Capture / BRAM_TimeDomain write
+\def\yT{3.49}    % 3 Time_Domain_Calc (rd1)
+\def\yF{2.46}    % 4 FFT -> BRAM_Freq -> Component_Analyzer (rd2)
+\def\yD{1.24}    % 5 Display_HMI / UART TX (rd3)  -- taller lane
+\def\yM{0.18}    % 6 measurement_valid (pulse)
+\def\yRel{-0.64} % 7 frame_release (level)
+\def\bh{0.35}    % standard half height
+\def\bhD{0.60}   % Display_HMI half height
+
+% Subtle horizontal guides
+\foreach \yy in {\yR,\yA,\yT,\yF,\yD} {
+  \draw[draw=gridcol, line width=0.4pt] (\xL, \yy) -- (\xR, \yy);
+}
+
+% Header & timeline caption (generous gap above milestone labels)
+\node[font=\bfseries\fontsize{11.0pt}{13pt}\selectfont, text=ink, anchor=west] at (0.0, 6.62)
+  {单帧测量事务与 BRAM 帧所有权时序（基于 RTL 状态机）};
+\node[font=\fontsize{7.8pt}{9.5pt}\selectfont, text=muted, anchor=east] at (\xR, 6.62)
+  {时间轴为示意顺序，非按实际比例绘制};
+
+% ===== Vertical Milestone Dashed Lines =====
+\draw[mdash] (\xA,  -0.84) -- (\xA,  5.98);
+\draw[mdash] (\xTa, -0.84) -- (\xTa, 5.98);
+\draw[mdash] (\xTb, -0.84) -- (\xTb, 5.98);
+\draw[mdash] (\xTc, -0.84) -- (\xTc, 5.98);
+\draw[mdash] (\xTd, -0.84) -- (\xTd, 5.98);
+
+% Top Milestone Labels
+\node[evlbl, text=armline]  at (\xA,  6.14) {启动/重臂};
+\node[evlbl, text=capline]  at (\xTa, 6.14) {过零触发};
+\node[evlbl, text=capline]  at (\xTb, 6.14) {8192 点完成};
+\node[evlbl, text=pulsecol] at (\xTc, 6.14) {双路锁存};
+\node[evlbl, text=holdline] at (\xTd, 6.14) {释放帧};
+
+% ===== Left Lane Labels =====
+\node[lbl]    at (3.08, \yR+0.13) {Run\_Controller};
+\node[sublbl] at (3.08, \yR-0.14) {顶层事务 FSM};
+
+\node[lbl]    at (3.08, \yA+0.13) {AFE\_Capture};
+\node[sublbl] at (3.08, \yA-0.14) {写 3 份时域 BRAM};
+
+\node[lbl]    at (3.08, \yT+0.13) {Time\_Domain\_Calc};
+\node[sublbl] at (3.08, \yT-0.14) {读副本 1};
+
+\node[lbl]    at (3.08, \yF+0.13) {FFT 与谱峰识别};
+\node[sublbl] at (3.08, \yF-0.14) {读副本 2};
+
+\node[lbl]    at (3.08, \yD+0.13) {Display\_HMI};
+\node[sublbl] at (3.08, \yD-0.14) {读副本 3 / UART};
+
+\node[lbl]    at (3.08, \yM) {\texttt{measurement\_valid}};
+\node[lbl]    at (3.08, \yRel) {\texttt{frame\_release}};
+
+% ===== Lane 1: Run_Controller =====
+\draw[fill=idlefill, draw=idleline, line width=0.85pt] (\xL, \yR-\bh) rectangle (\xA, \yR+\bh);
+\node[blk] at ({(\xL+\xA)/2}, \yR) {IDLE};
+
+\draw[fill=armfill, draw=armline, line width=0.85pt] (\xA, \yR-\bh) rectangle (\xTa, \yR+\bh);
+\node[blk] at ({(\xA+\xTa)/2}, \yR) {ARMED};
+
+\draw[fill=capfill, draw=capline, line width=0.85pt] (\xTa, \yR-\bh) rectangle (\xTc, \yR+\bh);
+\node[blk] at ({(\xTa+\xTc)/2}, \yR) {RUN（采集与并行运算）};
+
+\draw[fill=uartfill, draw=uartline, line width=0.85pt] (\xTc, \yR-\bh) rectangle (\xTd, \yR+\bh);
+\node[blk] at ({(\xTc+\xTd)/2}, \yR) {DRAIN（发送并等 \texttt{tx\_idle}）};
+
+\draw[fill=idlefill, draw=idleline, line width=0.85pt] (\xTd, \yR-\bh) rectangle (\xR, \yR+\bh);
+\node[blk] at ({(\xTd+\xR)/2}, \yR) {IDLE};
+
+% ===== Lane 2: AFE_Capture =====
+\draw[fill=idlefill, draw=idleline, line width=0.85pt] (\xL, \yA-\bh) rectangle (\xTa, \yA+\bh);
+\node[sblk] at ({(\xL+\xTa)/2}, \yA) {\texttt{ST\_WAIT\_CROSS}\\[-1pt]{\fontsize{6.8pt}{8pt}\selectfont 等负$\rightarrow$正过零}};
+
+\draw[fill=capfill, draw=capline, line width=0.9pt] (\xTa, \yA-\bh) rectangle (\xTb, \yA+\bh);
+\node[sblk] at ({(\xTa+\xTb)/2}, \yA) {\textbf{\texttt{ST\_CAPTURE}}\\[-1pt]{\fontsize{6.8pt}{8pt}\selectfont 约 2.0 ms}};
+
+\draw[fill=holdfill, draw=holdline, line width=0.9pt] (\xTb, \yA-\bh) rectangle (\xTd, \yA+\bh);
+\node[blk, text=holdline!80!ink] at ({(\xTb+\xTd)/2}, \yA)
+  {\textbf{\texttt{ST\_HOLD}}（冻结 3 份时域 BRAM 副本，禁止新帧覆盖）};
+
+\draw[fill=armfill, draw=armline, line width=0.85pt] (\xTd, \yA-\bh) rectangle (\xR, \yA+\bh);
+\node[sblk] at ({(\xTd+\xR)/2}, \yA) {\texttt{ST\_REARM}\\[-1pt]{\fontsize{6.8pt}{8pt}\selectfont 回零后再捕}};
+
+% ===== Parallel trigger arrow from frame_done to BOTH branches =====
+\draw[-{Stealth[length=4.5pt,width=3.5pt]}, draw=capline, line width=0.85pt]
+  (\xTb+0.03, \yA-\bh) -- (\xTb+0.03, \yT+\bh);
+\draw[-{Stealth[length=4.5pt,width=3.5pt]}, draw=capline, line width=0.85pt]
+  (\xTb+0.03, \yT-\bh) -- (\xTb+0.03, \yF+\bh);
+
+% ===== Lane 3: Time_Domain_Calc =====
+\draw[sig] (\xL, \yT-0.22) -- (\xTb, \yT-0.22);
+\draw[fill=timefill, draw=timeline, line width=0.9pt] (\xTb, \yT-\bh) rectangle (\xTimeEnd, \yT+\bh);
+\node[sblk] at ({(\xTb+\xTimeEnd)/2}, \yT) {Vpp / RMS\\[-1pt]{\fontsize{6.8pt}{8pt}\selectfont 先完成}};
+\draw[draw=timeline, line width=0.95pt, densely dotted] (\xTimeEnd, \yT) -- (\xTc, \yT);
+\node[font=\fontsize{7.2pt}{8.4pt}\selectfont, text=timeline, anchor=south] at ({(\xTimeEnd+\xTc)/2}, \yT+0.04) {结果暂存};
+\node[font=\fontsize{7.2pt}{8.4pt}\selectfont, text=timeline, anchor=north] at ({(\xTimeEnd+\xTc)/2}, \yT-0.04) {等待频域汇合};
+\draw[sig] (\xTc, \yT-0.22) -- (\xR, \yT-0.22);
+
+% ===== Lane 4: FFT -> Freq BRAM -> Component_Analyzer =====
+\draw[sig] (\xL, \yF-0.22) -- (\xTb, \yF-0.22);
+\draw[fill=fftfill, draw=fftline, line width=0.9pt] (\xTb, \yF-\bh) rectangle (\xFftEnd, \yF+\bh);
+\node[sblk] at ({(\xTb+\xFftEnd)/2}, \yF) {加窗 + 8192 点 FFT\\[-1pt]{\fontsize{6.8pt}{8pt}\selectfont CORDIC 幅值 $\rightarrow$ 频域 BRAM}};
+\draw[fill=fftfill!65!white, draw=fftline, line width=0.9pt] (\xFftEnd, \yF-\bh) rectangle (\xTc, \yF+\bh);
+\node[sblk] at ({(\xFftEnd+\xTc)/2}, \yF) {谱峰\\[-1pt]识别};
+\draw[sig] (\xTc, \yF-0.22) -- (\xR, \yF-0.22);
+
+% ===== Lane 5: Display_HMI / UART TX =====
+\draw[sig] (\xL, \yD-0.28) -- (\xTc, \yD-0.28);
+\draw[fill=uartfill!65!white, draw=uartline, line width=0.9pt] (\xTc, \yD-\bhD) rectangle (\xCalEnd, \yD+\bhD);
+\node[sblk] at ({(\xTc+\xCalEnd)/2}, \yD) {对齐/插值\\[-1pt]定点标定};
+\draw[fill=uartfill, draw=uartline, line width=0.9pt] (\xCalEnd, \yD-\bhD) rectangle (\xTd, \yD+\bhD);
+\node[font=\fontsize{7.1pt}{9.5pt}\selectfont, text=ink, align=center, text width=3.8cm] at ({(\xCalEnd+\xTd)/2}, \yD)
+  {\textbf{UART 115200 8N1 发送}\\[1.5pt]
+   \texttt{page}/\texttt{ref\_stop} $\rightarrow$ \texttt{cle}+240\,\texttt{add}\\[1.5pt]
+   文本字段/\texttt{ref} $\rightarrow$ \texttt{ref\_star}};
+\draw[fill=idlefill, draw=idleline, line width=0.8pt, densely dashed] (\xTd+0.12, \yD-0.34) rectangle (\xR, \yD+0.34);
+\node[sblk, text=muted] at ({(\xTd+0.12+\xR)/2}, \yD) {单次：切页重绘\\[-0.5pt]连续：待新帧};
+
+% ===== Lane 6: measurement_valid (single-cycle pulse at t3) =====
+\draw[draw=pulsecol, line width=1.2pt]
+  (\xL, \yM-0.15) -- (\xTc-0.07, \yM-0.15) -- (\xTc-0.07, \yM+0.17)
+  -- (\xTc+0.07, \yM+0.17) -- (\xTc+0.07, \yM-0.15) -- (\xR, \yM-0.15);
+\node[font=\fontsize{7.5pt}{8.8pt}\selectfont, text=pulsecol, anchor=west] at (\xTc+0.18, \yM+0.02)
+  {单拍脉冲（锁存双路结果与活动标定系数）};
+
+% ===== Lane 7: frame_release (level handshake) =====
+\draw[sig]
+  (\xL, \yRel+0.17) -- (\xTa, \yRel+0.17) -- (\xTa, \yRel-0.15)
+  -- (\xTd, \yRel-0.15) -- (\xTd, \yRel+0.17) -- (\xR, \yRel+0.17);
+\node[font=\fontsize{7.2pt}{8.4pt}\selectfont, text=sigcol, anchor=south] at ({(\xL+\xTa)/2}, \yRel+0.19) {高（就绪）};
+\node[font=\fontsize{7.2pt}{8.4pt}\selectfont, text=holdline!85!ink, anchor=south] at ({(\xTa+\xTd)/2}, \yRel-0.11)
+  {低（保持锁定，直至 \texttt{wave\_finished \&\& tx\_idle}）};
+\node[font=\fontsize{7.2pt}{8.4pt}\selectfont, text=armline!90!ink, anchor=south] at ({(\xTd+\xR)/2}, \yRel+0.19) {高（释放）};
+
+% Bottom event axis labels
+\node[font=\fontsize{7.4pt}{8.6pt}\selectfont, text=muted] at (\xTa, -1.08) {\texttt{frame\_start}};
+\node[font=\fontsize{7.4pt}{8.6pt}\selectfont, text=muted] at (\xTb, -1.08) {\texttt{frame\_done}};
+\node[font=\fontsize{7.4pt}{8.6pt}\selectfont, text=muted] at (\xTc, -1.08) {\texttt{measurement\_valid}};
+\node[font=\fontsize{7.4pt}{8.6pt}\selectfont, text=muted] at (\xTd, -1.08) {\texttt{packet\_finished}};
+
+% Footer note
+\node[note] at (0.0, -1.52)
+  {注：三份 8192$\times$16\,bit 时域 BRAM 副本同帧写入与冻结，确保统计、频谱与显示一致；\texttt{ST\_HOLD} 须经低$\rightarrow$高释放握手后才重新寻过零。};
+
+\end{tikzpicture}
+\end{document}
