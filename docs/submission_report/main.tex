@@ -70,7 +70,7 @@
 对处理结构进行比较：MCU软件方案易于实现交互，但大长度FFT与波形绘制需共享处理器执行时间；FPGA与MCU协同方案可分担计算与显示，但增加接口与调度复杂度。综合采样吞吐量、时频域并行运算和测量帧一致性，选用\textbf{AD9226+Artix-7 FPGA}方案，由硬件状态机完成采集、运算、结果锁存和屏幕传输。其代价是片上存储与DSP资源占用较高。
 \subsection{系统总体结构}
 模拟信号经过两级SGM8302运放调理送入AD9226，FPGA生成采样时钟并读取12位并行数据。数字处理分为时域参数、FFT分量识别和波形绘制三路，共用同一帧采样数据；完成测量后统一锁存参数并发送到TJC串口屏。Basys 3、AD9226和串口屏直接使用外部单路+5\,V；板内升压与双极性转换为运放提供正负电源轨。
-\ReportFig[.98\linewidth]{system_block.pdf}{系统总体结构框图}{4.2cm}{模拟调理、ADC、FPGA采样与三路处理、结果锁存、串口屏；单+5\,V电源树。}
+\ReportFig[.99\linewidth]{system_block_clean.pdf}{系统总体结构框图}{6.0cm}{模拟调理、ADC、FPGA内部三路并行处理与锁存显示、串口屏及无交叉单+5\,V电源树。}
 系统使用100\,MHz主时钟，并产生约4.096\,MHz采样时钟。测量控制器支持A/B/C模式、单次与连续测量及波形周期数切换。
 
 \clearpage
@@ -146,7 +146,7 @@ C模式的高频干扰先经过模拟放大网络和ADC采样，再由95抽头�
 \subsection{ADC接口及时钟设计}
 FPGA利用MMCM、BUFR与ODDR等时钟资源提供稳定的ADC采样时钟。AD9226的12位并行采样值在采样边沿锁存，经同步后写入时域缓存。
 \subsection{数据缓存与运算模块}
-时域采样数据写入三份8192$\times$16位BRAM镜像，分别供时域统计、FFT和波形绘制模块读取。镜像在同一采集事务中同步更新，采样结束后冻结，使各计算模块均针对相同样本帧工作。
+时域采样数据写入三份8192$\times$16位BRAM镜像，分别供时域统计、FFT和波形绘制模块读取。镜像在同一采集事务中同步更新，采样结束后冻结，使各计算模块均针对相同样本帧工作。系统顶层由\texttt{G\_FPGA\_Top}统一例化，主要RTL模块层级与文件归属见文末附录。
 频域通路依次执行窗函数乘法、FFT、CORDIC幅值运算以及谱峰分析。时域通路完成极值统计和平方累加，显示通路提取波形样本并插值。
 \subsection{测量状态机与显示控制}
 采样结束后冻结数据，计算结果锁存后发往屏幕。连续模式发送完毕即释放缓存，单次模式保留结果供切页。
@@ -270,5 +270,40 @@ C & SGM8302调理、±5\,V供电、AD9226接线、BNC/SMA信号链、信号源/�
 本装置以Artix-7 FPGA实现采集、FIR预处理、8192点FFT、真RMS、三分量频谱分析与串口显示，采用单+5\,V供电及定点电压标定。A模式三音、B模式高频三音和弱基波案例的代表性电压误差均小于5\,mV，目标器件实现时序收敛。系统完成了单周期、三周期和频谱页面的实屏显示，Flash升级后标定系数能够保持并在冷启动时恢复。
 
 当前存在的问题包括高频干扰性能随频率变化，2.600\,MHz附近出现峰峰值超差，4\,MHz测试帧未输出有效结果。该现象与模拟链路非线性、采样混叠及抗混叠能力有关，尚不能用单一数字滤波参数解释。幅值标定采用信号源HIGHZ显示设定值作为参考，输入端独立绝对电压精度还需要在固定负载下进一步核验。ADC外部建立保持时间和跨板时钟偏斜仍缺少专门的实测签核，端到端响应时间目前只有“短于人手计时反应上限”的观察结论。后续工作应增加模拟抗混叠滤波、完善边界频率和长期重复性测试，并补充成员姓名和贡献比例后提交最终报告。
+
+\vspace{10pt}
+\section*{附录：FPGA RTL 核心模块结构}
+{\raggedright\noindent RTL源码位于\texttt{sources/rtl/}，板级默认参数为\texttt{CONTROLLED\_CAPTURE=1}、\texttt{ENABLE\_DISPLAY=1}、\texttt{WAVE\_POINTS=240}。除AD9226随路时钟域（\texttt{BUFR}）仅负责并行输入采样外，其余滤波、缓存、运算、标定与串口显示逻辑均运行于100\,MHz全局时钟域\texttt{calc\_clk}。核心模块层级与职责见表A1。\par}
+
+\vspace{2pt}
+\begin{center}
+\begingroup
+\captionsetup{hypcap=false,skip=4pt}
+\renewcommand{\thetable}{A\arabic{table}}\setcounter{table}{0}
+\captionof{table}{FPGA核心RTL模块层级与职责（\texttt{sources/rtl/}）}\label{tab:rtl}
+\fontsize{8.8pt}{12.0pt}\selectfont
+\renewcommand{\arraystretch}{1.24}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.15cm} >{\raggedright\arraybackslash}p{5.55cm} >{\raggedright\arraybackslash}X}
+\toprule
+层级/类别 & 主要模块（\texttt{.v}文件） & 核心职责与关键接口\\\midrule
+顶层与事务 & \texttt{G\_FPGA\_Top} & 顶层例化、引脚与\texttt{ODDR}转发、\texttt{STARTUPE2}及VIO/ILA接入\\
+控制状态机 & \texttt{Run\_Controller} & 单帧事务所有权FSM（IDLE/ARMED/RUN/DRAIN/FAULT）与模式锁存\\
+时钟与复位 & \texttt{MMCM\_Top}、\texttt{Reset\_Synchronizer} & 例化\texttt{mmcm\_top\_wiz}与\texttt{BUFR}，产生多域同步复位\\
+板级输入 & \texttt{Button\_Debounce}、\texttt{Switch\_Filter} & 按键消抖与拨码稳态滤波\\
+跨时钟与采集 & \texttt{ADC\_Input\_CDC}、\texttt{AFE\_Capture} & 随路时钟至\texttt{calc\_clk}移交；95抽头FIR、残余直流IIR、过零触发及\texttt{ST\_HOLD}冻结\\
+双域帧缓存 & \texttt{BRAM\_TimeDomain}、\texttt{BRAM\_FreqDomain} & 3份$8192\times16$位时域同步镜像及频域幅值缓存\\
+时域计算 & \texttt{Time\_Domain\_Calc} & 读副本1，求极值差、44位平方累加与\texttt{cordic\_sqrt\_rms}开方\\
+频域与谱峰 & \texttt{FFT\_Processor}、\texttt{FlatTop\_Window\_ROM}、\texttt{Component\_Analyzer} & 读副本2，五项平顶窗、\texttt{xfft\_8192}、\texttt{cordic\_translate\_mag}及最多3分量筛选\\
+显示与协议 & \texttt{Display\_HMI}、\texttt{Display\_UART\_Command} & 读副本3，双路汇合锁存、刷新保护（\texttt{ref\_stop/ref\_star}）及115200\,8N1发送\\
+渲染与换算 & \texttt{Display\_Wave\_Renderer}、\texttt{Display\_Spectrum\_Renderer}、\texttt{Display\_Frame\_Calibrator} & 含基波对齐（\texttt{Display\_Fundamental\_Aligner}）、带限插值（\texttt{Display\_Bandlimited\_Interpolator}）、\texttt{Display\_mV\_Formatter}、\texttt{BIN2BCD}与除法器及相应ROM\\
+标定与Flash & \texttt{Runtime\_Calibration}、\texttt{Calibration\_Store} & 活动Q16.16系数原子切换；调用\texttt{Flash\_Command\_Engine}、\texttt{Flash\_SPI\_Byte}及记录编解码/选择模块维护A/B双记录区\\
+状态与调试 & \texttt{Board\_Status\_Display}、\texttt{SevenSeg\_Scan}、\texttt{Measurement\_Debug\_Snapshot} & 数码管/状态显示及调试快照（接\texttt{ila\_system}）\\
+\bottomrule
+\end{tabularx}
+\endgroup
+\end{center}
+\vspace{3pt}
+\noindent{\fontsize{9.5pt}{13.5pt}\selectfont\textbf{注：}表A1中\texttt{Capture\_Calc\_Subsystem}封装了采集、双域BRAM、时频计算与显示链路；关键IP核包括\texttt{mmcm\_top\_wiz}、\texttt{fir\_compiler\_lp\_600k}、\texttt{xfft\_8192}、\texttt{cordic\_sqrt\_rms}和\texttt{cordic\_translate\_mag}；在线标定与Flash控制分别接入\texttt{vio\_calibration}与\texttt{vio\_flash\_store}。历史兼容模块\texttt{Peak\_Search}与\texttt{HMI\_UART\_Ctrl}保留于仓库中，但板级默认配置未启用。\par}
 
 \end{document}

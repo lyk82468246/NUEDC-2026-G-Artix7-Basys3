@@ -8,6 +8,7 @@ $SvgDir = Join-Path $FigDir 'svg'
 New-Item -ItemType Directory -Force -Path $SvgDir | Out-Null
 
 $Names = @(
+    'system_block_clean',
     'hardware_connection_clean',
     'frame_transaction_clean'
 )

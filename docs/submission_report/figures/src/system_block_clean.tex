@@ -1,0 +1,162 @@
+% !TeX program = xelatex
+\documentclass[tikz,border=5pt]{standalone}
+\usepackage{fontspec,amsmath,amssymb}
+\usepackage[UTF8]{ctex}
+\IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}}{\setCJKmainfont{SimSun}}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\usetikzlibrary{arrows.meta,calc}
+
+\definecolor{ink}{HTML}{162638}
+\definecolor{muted}{HTML}{4A5F72}
+\definecolor{sigcol}{HTML}{1D536B}
+\definecolor{clkcol}{HTML}{5C47A3}
+\definecolor{pwr5col}{HTML}{1F7A73}
+\definecolor{pwrpmcol}{HTML}{B03A3A}
+\definecolor{afefill}{HTML}{F7F0F0}
+\definecolor{adcfill}{HTML}{DCEAF6}
+\definecolor{fpgabg}{HTML}{F4F7FA}
+\definecolor{fpgaline}{HTML}{4F728A}
+\definecolor{modfill}{HTML}{FFFFFF}
+\definecolor{timefill}{HTML}{E1ECFB}
+\definecolor{timeline}{HTML}{2A5EA8}
+\definecolor{fftfill}{HTML}{E8E4F8}
+\definecolor{fftline}{HTML}{5C47A3}
+\definecolor{dispfill}{HTML}{FDECD8}
+\definecolor{displine}{HTML}{B96818}
+\definecolor{ctrlfill}{HTML}{EEF2F6}
+\definecolor{ctrlline}{HTML}{6B7F92}
+\definecolor{pwr5fill}{HTML}{E2F3F1}
+\definecolor{pwrpmfill}{HTML}{FCE8E8}
+
+\tikzset{
+  box/.style={draw=sigcol, fill=modfill, line width=0.9pt, rounded corners=2.5pt, align=center, text=ink, font=\fontsize{8.0pt}{9.8pt}\selectfont},
+  sbox/.style={draw=sigcol, fill=modfill, line width=0.8pt, rounded corners=2pt, align=center, text=ink, font=\fontsize{7.2pt}{8.7pt}\selectfont},
+  tbox/.style={draw=timeline, fill=timefill, line width=0.8pt, rounded corners=2pt, align=center, text=ink, font=\fontsize{7.2pt}{8.7pt}\selectfont},
+  fbox/.style={draw=fftline, fill=fftfill, line width=0.8pt, rounded corners=2pt, align=center, text=ink, font=\fontsize{7.2pt}{8.7pt}\selectfont},
+  dbox/.style={draw=displine, fill=dispfill, line width=0.8pt, rounded corners=2pt, align=center, text=ink, font=\fontsize{7.2pt}{8.7pt}\selectfont},
+  cbox/.style={draw=ctrlline, fill=ctrlfill, line width=0.8pt, rounded corners=2pt, align=center, text=ink, font=\fontsize{7.2pt}{8.7pt}\selectfont},
+  sigarr/.style={-{Stealth[length=4.5pt,width=3.2pt]}, draw=sigcol, line width=1.05pt, line cap=round, line join=round},
+  inarr/.style={-{Stealth[length=3.8pt,width=2.8pt]}, draw=sigcol, line width=0.85pt, line cap=round, line join=round},
+  biarr/.style={{Stealth[length=3.6pt,width=2.6pt]}-{Stealth[length=3.6pt,width=2.6pt]}, draw=ctrlline, line width=0.85pt},
+  clkarr/.style={-{Stealth[length=4.2pt,width=3.0pt]}, draw=clkcol, line width=0.9pt, densely dashed},
+  pwr5/.style={draw=pwr5col, line width=1.15pt, line cap=round, line join=round},
+  pwr5arr/.style={-{Stealth[length=4.2pt,width=3.0pt]}, draw=pwr5col, line width=1.15pt, line cap=round, line join=round},
+  pwrpm/.style={-{Stealth[length=4.2pt,width=3.0pt]}, draw=pwrpmcol, line width=1.15pt, densely dashed, line cap=round, line join=round},
+  lbl/.style={font=\fontsize{6.6pt}{7.8pt}\selectfont, text=muted, align=center},
+}
+
+\linespread{1.0}
+\begin{document}
+\begin{tikzpicture}[x=1cm, y=1cm]
+
+% ===== Top Auxiliary Bar (Controls & Diagnostics) =====
+\node[cbox, minimum width=3.35cm, minimum height=0.68cm] (ctrl) at (10.15, 5.20)
+  {拨码开关与按键\\[-1pt]{\fontsize{6.4pt}{7.6pt}\selectfont 模式 / 单次 / 1T$\cdot$3T / 启动}};
+\node[cbox, minimum width=2.45cm, minimum height=0.68cm] (seg) at (13.65, 5.20)
+  {状态指示 / 数码管\\[-1pt]{\fontsize{6.4pt}{7.6pt}\selectfont 模式与状态显示}};
+\node[cbox, minimum width=2.65cm, minimum height=0.68cm] (flash) at (16.55, 5.20)
+  {配置 Flash / VIO$\cdot$ILA\\[-1pt]{\fontsize{6.4pt}{7.6pt}\selectfont 标定 A/B 记录与调试}};
+
+% ===== FPGA Container (Basys 3 / XC7A35T) =====
+\draw[draw=fpgaline, fill=fpgabg, line width=1.1pt, rounded corners=4pt]
+  (6.75, 1.32) rectangle (17.55, 4.48);
+\node[font=\bfseries\fontsize{8.2pt}{9.6pt}\selectfont, text=ink, anchor=west] at (7.00, 4.21)
+  {FPGA：Basys 3（Artix-7 XC7A35T，100\,MHz 主时钟）};
+
+% Connect top controls/flash to FPGA box (clean single arrows!)
+\draw[inarr] (ctrl.south) -- (10.15, 4.48);
+\draw[inarr] (13.65, 4.48) -- (seg.south);
+\draw[biarr] (16.55, 4.48) -- (flash.south);
+
+% ===== External Analog Front-End & ADC =====
+\node[font=\fontsize{7.2pt}{8.4pt}\selectfont, text=ink, align=center] (sigin) at (0.35, 3.05)
+  {被测\\周期信号};
+\node[box, draw=pwrpmcol, fill=afefill, minimum width=2.25cm, minimum height=1.24cm] (afe) at (2.18, 3.05)
+  {\textbf{SGM8302 调理}\\[1pt]{\fontsize{6.6pt}{7.8pt}\selectfont 两级非反相放大}\\[-1pt]{\fontsize{6.6pt}{7.8pt}\selectfont 50\,$\Omega$ 端接/匹配}};
+\node[box, fill=adcfill, minimum width=1.65cm, minimum height=1.24cm] (adc) at (4.62, 3.05)
+  {\textbf{AD9226}\\[1pt]{\fontsize{6.6pt}{7.8pt}\selectfont 12\,位并行}\\[-1pt]{\fontsize{6.6pt}{7.8pt}\selectfont 高速 ADC}};
+
+\draw[sigarr] (sigin.east) -- (afe.west);
+\draw[sigarr] (afe.east) -- (adc.west);
+
+% ===== FPGA Internal Signal Chain =====
+% Left: CDC + AFE_Capture + 3x BRAM
+\node[sbox, minimum width=1.68cm, minimum height=0.82cm] (cap) at (7.85, 3.30)
+  {CDC 与预处理\\[-0.5pt]{\fontsize{6.2pt}{7.3pt}\selectfont FIR / DC IIR / 过零}};
+\node[sbox, fill=adcfill!65!white, minimum width=1.68cm, minimum height=0.82cm] (bram) at (7.85, 2.08)
+  {3 份时域 BRAM\\[-0.5pt]{\fontsize{6.2pt}{7.3pt}\selectfont 8192$\times$16\,bit 冻结}};
+
+% Clean wide corridor [5.445, 7.01] for 12-bit data & 4.096 MHz clock
+\draw[sigarr] (adc.east |- cap.west) -- (cap.west);
+\node[lbl, text=sigcol, anchor=south] at (6.10, 3.37) {12\,位数据};
+
+\draw[clkarr] (7.01, 2.68) -- (adc.east |- 0, 2.68);
+\node[lbl, text=clkcol, anchor=north] at (6.10, 2.60) {$\approx$4.096\,MHz\\[-1.5pt](ODDR)};
+
+\draw[inarr] (cap.south) -- (bram.north);
+
+% Middle: 3 Parallel Branches from BRAM
+\node[tbox, minimum width=2.40cm, minimum height=0.62cm] (tdc) at (10.90, 3.52)
+  {时域统计\\[-1pt]{\fontsize{6.2pt}{7.3pt}\selectfont $U_{pp}$ / $U_{\mathrm{rms}}$（副本 1）}};
+\node[fbox, minimum width=2.40cm, minimum height=0.66cm] (fft) at (10.90, 2.68)
+  {加窗 / 8192 点 FFT\\[-1pt]{\fontsize{6.2pt}{7.3pt}\selectfont CORDIC + 谱峰（副本 2）}};
+\node[dbox, minimum width=2.40cm, minimum height=0.62cm] (wave) at (10.90, 1.84)
+  {波形重建\\[-1pt]{\fontsize{6.2pt}{7.3pt}\selectfont 对齐 + 带限插值（副本 3）}};
+
+% Fan-out from BRAM to 3 parallel branches
+\draw[inarr] (bram.east) -- (9.20, 2.08) |- (tdc.west);
+\draw[inarr] (9.20, 2.68) -- (fft.west);
+\draw[inarr] (9.20, 2.08) |- (wave.west);
+\fill[sigcol] (9.20, 2.08) circle (0.045);
+\fill[sigcol] (9.20, 2.68) circle (0.045);
+
+% Right inside FPGA: Atomic Latch + Calibration + Run_Controller / Display_HMI
+\node[tbox, fill=ctrlfill, draw=fpgaline, minimum width=2.12cm, minimum height=1.02cm] (latch) at (13.95, 3.10)
+  {\textbf{双路锁存与标定}\\[0.5pt]{\fontsize{6.2pt}{7.3pt}\selectfont Q16.16 系数换算}\\[-0.5pt]{\fontsize{6.2pt}{7.3pt}\selectfont \texttt{Run\_Controller}}};
+\node[dbox, minimum width=2.05cm, minimum height=1.96cm] (hmi) at (16.28, 2.68)
+  {\textbf{Display\_HMI}\\[2pt]{\fontsize{6.2pt}{7.5pt}\selectfont 帧释放握手}\\[0.5pt]{\fontsize{6.2pt}{7.5pt}\selectfont 刷新保护与}\\[0.5pt]{\fontsize{6.2pt}{7.5pt}\selectfont 指令串行化}};
+
+\draw[inarr] (tdc.east) -| (12.50, 3.30) -- (12.89, 3.30);
+\draw[inarr] (fft.east) -| (12.50, 2.90) -- (12.89, 2.90);
+\draw[inarr] (latch.east |- 0, 3.10) -- (hmi.west |- 0, 3.10);
+\draw[inarr] (wave.east) -- (hmi.west |- wave.east);
+
+% ===== TJC Serial Screen (wide gap [17.305, 19.075] for UART label!) =====
+\node[box, draw=displine, fill=dispfill!70!white, minimum width=2.35cm, minimum height=1.34cm] (lcd) at (20.25, 2.68)
+  {\textbf{TJC 串口屏}\\[1pt]{\fontsize{6.6pt}{7.8pt}\selectfont 1T / 3T 波形显示}\\[-0.5pt]{\fontsize{6.6pt}{7.8pt}\selectfont 正频率谱与参数}\\[-0.5pt]{\fontsize{6.5pt}{7.6pt}\selectfont 240$\times$160 绘图区}};
+\draw[sigarr] (hmi.east) -- (lcd.west);
+\node[lbl, text=displine, anchor=south] at (18.31, 2.77) {UART\\[-1.5pt]115200\,8N1};
+
+% ===== Clean Non-Crossing Single +5V Power Tree (Bottom) =====
+\node[box, draw=pwrpmcol, fill=pwrpmfill, minimum width=2.95cm, minimum height=0.72cm] (pm5) at (2.18, 0.14)
+  {\textbf{板内升压与双极性转换}\\[-0.5pt]{\fontsize{6.4pt}{7.6pt}\selectfont 12\,V 中间轨 $\rightarrow$ $\pm 5$\,V}};
+\node[box, draw=pwr5col, fill=pwr5fill, minimum width=2.60cm, minimum height=0.72cm] (p5in) at (6.80, 0.14)
+  {\textbf{外部单路 $+5$\,V 输入}\\[-0.5pt]{\fontsize{6.4pt}{7.6pt}\selectfont 整机与模拟公共参考地}};
+
+% +-5V straight UP to SGM8302 (zero crossings!)
+\draw[pwrpm] (pm5.north) -- (afe.south);
+\node[lbl, text=pwrpmcol, anchor=east] at (2.06, 1.48) {$\pm 5$\,V 运放供电};
+
+% +5V LEFT to boost/dual converter (zero crossings!)
+\draw[pwr5arr] (p5in.west) -- (pm5.east);
+\node[lbl, text=pwr5col, anchor=south] at (5.05, 0.20) {$+5$\,V};
+
+% Tap UP at x=4.62 to AD9226 (zero crossings, centered in open corridor!)
+\draw[pwr5arr] (4.62, 0.14) -- (adc.south);
+\fill[pwr5col] (4.62, 0.14) circle (0.048);
+\node[lbl, text=pwr5col, anchor=east] at (4.50, 1.48) {$+5$\,V};
+
+% +5V RIGHT bus feeding Basys 3 and TJC screen (ZERO crossings!)
+\draw[pwr5] (p5in.east) -- (20.25, 0.14);
+
+\draw[pwr5arr] (12.15, 0.14) -- (12.15, 1.32);
+\fill[pwr5col] (12.15, 0.14) circle (0.048);
+\node[lbl, text=pwr5col, anchor=west] at (12.25, 0.78) {$+5$\,V 直供 Basys 3};
+
+\draw[pwr5arr] (20.25, 0.14) -- (lcd.south);
+\node[lbl, text=pwr5col, anchor=east] at (20.13, 1.05) {$+5$\,V 直供屏幕};
+
+\node[lbl, text=pwr5col, anchor=south] at (16.20, 0.21) {$+5$\,V 直流供电母线（直供 AD9226、Basys 3 与串口屏）};
+
+\end{tikzpicture}
+\end{document}
